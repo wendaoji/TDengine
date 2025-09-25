@@ -435,3 +435,70 @@ class TestUnion:
                     partition by attr_id interval(1m) fill(null)
                     ORDER BY _wstart);""")
         tdSql.checkRows(6)
+
+    def test_setOp_orderBy_psudeo(self):
+        """union operator and order by psudeo functions like tbname, _wstart, etc.
+
+        1. -
+
+        Catalog:
+            - Query:Union
+
+        Since: v3.0.0.0
+
+        Labels: set operator, order by, psudeo column
+
+        Jira: TS-7311
+
+        History:
+            - 2025-09-24 Tianyi Zhang created
+
+        """
+        db = "ts7311"
+        tdSql.execute(f"create database if not exists {db} keep 36500;")
+        tdSql.execute(f"use {db};")
+        tdSql.execute(f"create table stb (ts timestamp, v1 int) tags (t1 int);")
+        tdSql.execute(f"create table t1 using stb tags (1);")
+        tdSql.execute(f"create table t2 using stb tags (2);")
+        tdSql.execute(f"create table t3 using stb tags (3);")
+        tdSql.execute(f"insert into t1 values ('2023-01-01 01:00:00', 1), ('2023-01-02 02:00:00', 2);")
+        tdSql.execute(f"insert into t2 values ('2023-01-01 03:00:00', 3), ('2023-01-02 04:00:00', 4);")
+        tdSql.execute(f"insert into t3 values ('2023-01-01 05:00:00', 5), ('2023-01-02 06:00:00', 6);")
+
+        # order by tbname
+        tdSql.query("(select tbname, ts, v1 from t1) union (select tbname, ts, v1 from t2) union (select tbname, ts, v1 from t3) order by tbname, ts desc;")
+        tdSql.checkRows(6)
+        tdSql.checkData(0, 2, 2)
+        tdSql.checkData(1, 2, 1)
+        tdSql.checkData(2, 2, 4)
+        tdSql.checkData(3, 2, 3)
+        tdSql.checkData(4, 2, 6)
+        tdSql.checkData(5, 2, 5)
+
+        # error because select columns do not include tbname
+        tdSql.error("(select ts, v1 from t1) \
+                    union (select ts, v1 from t2) \
+                    union (select ts, v1 from t3) \
+                    order by tbname, ts desc;") 
+
+        # order by _wstart
+        tdSql.error("select * from t1 order by _wstart;")
+        tdSql.error("(select tbname, ts, v1 from t1) union (select tbname, ts, v1 from t2) order by _wstart;")
+
+        tdSql.query("(select _wstart, avg(v1) v1 from t1 count_window(2)) \
+                    union (select _wstart, avg(v1) v1 from t2 count_window(2)) \
+                    union (select _wstart, avg(v1) v1 from t3 count_window(2)) \
+                    order by _wstart;")
+        tdSql.checkRows(3)
+        tdSql.checkData(0, 1, 1.5)
+        tdSql.checkData(1, 1, 3.5)
+        tdSql.checkData(2, 1, 5.5)
+
+        tdSql.query("(select _wstart ts, avg(v1) v1 from t1 count_window(2)) \
+                    union (select _wstart ts, avg(v1) v1 from t2 count_window(2)) \
+                    union (select _wstart ts, avg(v1) v1 from t3 count_window(2)) \
+                    order by ts;")
+        tdSql.checkRows(3)
+        tdSql.checkData(0, 1, 1.5)
+        tdSql.checkData(1, 1, 3.5)
+        tdSql.checkData(2, 1, 5.5)

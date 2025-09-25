@@ -352,6 +352,8 @@ ASC 表示升序，DESC 表示降序。
 
 NULLS 语法用来指定 NULL 值在排序中输出的位置。NULLS LAST 是升序的默认值，NULLS FIRST 是降序的默认值。
 
+需注意，在对 UNION 操作的结果集使用 ORDER BY 子句进行排序时，需满足两项核心要求：其一，排序所指定的目标列必须包含在最终的结果集中；其二，该目标列在各子查询及最终结果集中的名称需保持一致，否则排序操作将无法正常执行。
+
 ## LIMIT
 
 LIMIT 控制输出条数，OFFSET 指定从第几条之后开始输出。LIMIT/OFFSET 对结果集的执行顺序在 ORDER BY 之后。`LIMIT 5 OFFSET 2` 可以简写为 `LIMIT 2, 5`，都输出第 3 行到第 7 行数据。

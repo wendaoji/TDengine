@@ -353,6 +353,8 @@ ASC indicates ascending order, and DESC indicates descending order.
 
 The NULLS syntax is used to specify the position of NULL values in the output of the sorting. NULLS LAST is the default for ascending order, and NULLS FIRST is the default for descending order.
 
+Note that when using the ORDER BY clause to sort the results of a UNION operation, two core requirements must be met: first, the target column specified for sorting must be included in the final result set; second, the name of this target column must remain consistent across all subqueries and the final result set. Otherwise, the sorting operation will not execute properly.
+
 ## LIMIT
 
 LIMIT controls the number of output rows, and OFFSET specifies starting from which row to begin output. The execution order of LIMIT/OFFSET is after ORDER BY. LIMIT 5 OFFSET 2 can be abbreviated as LIMIT 2, 5, both outputting data from row 3 to row 7.

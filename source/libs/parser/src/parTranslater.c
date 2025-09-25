@@ -7879,7 +7879,7 @@ static EDealRes replaceOrderByAliasImpl(SNode** pNode, void* pContext) {
   } else if (pCxt->nameMatch && QUERY_NODE_VALUE != nodeType(*pNode)) {
     FOREACH(pProject, pProjectionList) {
       SExprNode* pExpr = (SExprNode*)pProject;
-      if (nodesEqualNode(*pNode, pProject)) {
+      if (0 == strcmp(pExpr->aliasName, ((SExprNode*)*pNode)->aliasName)) {
         SNode*  pNew = NULL;
         int32_t code = nodesCloneNode(pProject, &pNew);
         if (NULL == pNew) {
